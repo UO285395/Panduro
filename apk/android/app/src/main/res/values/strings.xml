@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Panduro</string>
+    <string name="title_activity_main">Panduro</string>
+    <string name="package_name">es.panduro.app</string>
+    <string name="custom_url_scheme">es.panduro.app</string>
+</resources>

@@ -350,3 +350,34 @@ button {
     transition-duration: 0.01ms !important;
   }
 }
+
+/*
+ * Pantallas táctiles: los controles miden al menos 44 px (lo que recomienda Android), también
+ * los botones pequeños de las barras (filtros, velocidad, chips) y los enlaces de las cabeceras.
+ * El texto corrido con enlaces no cambia.
+ */
+@media (pointer: coarse) {
+  button,
+  select,
+  summary,
+  [role="button"] {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  nav a,
+  header a,
+  main > a,
+  main > nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .style-switch button {
+    min-height: 36px;
+    min-width: 0;
+  }
+  .icon-btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}

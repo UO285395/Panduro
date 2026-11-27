@@ -197,6 +197,11 @@ escenario —el contexto WebGL, la escena y el VRM ya medido— vuelve a una res
 el siguiente (`components/avatar/ThreeAvatarPlayer.tsx`). Antes cada paso volvía a cargarlo
 todo y dejaba el contexto WebGL anterior sin liberar.
 
+## APK de pruebas
+
+`bash scripts/apk/build.sh` genera `apk/panduro-debug.apk`, la app autónoma (modo demo) para
+instalar en un Android; cómo está hecho y sus límites, en [`docs/apk.md`](./docs/apk.md).
+
 ## Corpus semilla del clasificador
 
 El clasificador k-NN reconoce desde el minuto uno con **plantillas sintéticas plausibles** para las **12 letras más distintivas** (A, B, C, F, I, L, O, P, U, V, W, Y) y **6 signos léxicos** (HOLA, ADIOS, GRACIAS, SI, NO, BIEN), tres muestras por cada uno. Las plantillas viven en `content/signs/fingerspelling.json` y `content/signs/lexicon.json`, marcadas con `templateSource: "synthetic"`.

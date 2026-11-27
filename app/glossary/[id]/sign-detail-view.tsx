@@ -78,14 +78,17 @@ export function SignDetailView({ sign, levelId, lessons }: Props) {
           <div className="max-w-[320px] text-center">
             <AnimationCredit credit={sign.animationCredit} />
           </div>
-          <div className="flex gap-3 text-xs text-slate-500">
-            <Link href={`/dev/revisar?sign=${sign.id}`} className="hover:text-brand-600 hover:underline">
-              Revisar con el vídeo
-            </Link>
-            <Link href={`/dev/grabar?sign=${sign.id}`} className="hover:text-brand-600 hover:underline">
-              ¿Está mal? Grabar este signo
-            </Link>
-          </div>
+          {/* Las herramientas de revisión solo existen en desarrollo. */}
+          {process.env.NODE_ENV === "development" && (
+            <div className="flex gap-3 text-xs text-slate-500">
+              <Link href={`/dev/revisar?sign=${sign.id}`} className="hover:text-brand-600 hover:underline">
+                Revisar con el vídeo
+              </Link>
+              <Link href={`/dev/grabar?sign=${sign.id}`} className="hover:text-brand-600 hover:underline">
+                ¿Está mal? Grabar este signo
+              </Link>
+            </div>
+          )}
         </div>
 
         <div className="space-y-6">

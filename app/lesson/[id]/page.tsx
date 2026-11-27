@@ -1,8 +1,12 @@
 import { notFound } from "next/navigation";
-import { getLesson, getSignsMap } from "@/lib/curriculum/loader";
+import { getAllLevels, getLesson, getSignsMap } from "@/lib/curriculum/loader";
 import { LessonRunner } from "./lesson-runner";
 
 type PageProps = { params: { id: string } };
+
+export function generateStaticParams() {
+  return getAllLevels().flatMap((l) => l.units.flatMap((u) => u.lessons.map((lesson) => ({ id: lesson.id }))));
+}
 
 export function generateMetadata({ params }: PageProps) {
   const lesson = getLesson(params.id);

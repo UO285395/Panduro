@@ -1,0 +1,12 @@
+{
+  "appId": "es.panduro.app",
+  "appName": "Panduro",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "html5mode": false
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

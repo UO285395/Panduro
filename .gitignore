@@ -77,3 +77,14 @@ swl-lse*.json
 /.cache/
 
 __pycache__/
+.apk-build/
+apk/node_modules/
+apk/www/
+apk/*.apk
+apk/android/local.properties
+apk/android/.gradle/
+apk/android/build/
+apk/android/app/build/
+apk/android/app/src/main/assets/public/
+apk/android/app/src/main/assets/capacitor.config.json
+apk/android/app/src/main/assets/capacitor.plugins.json

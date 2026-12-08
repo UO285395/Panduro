@@ -425,3 +425,7 @@ mejillas de GORDO y VIENTO (`puff`, con la forma `CheekPuff` del modelo).
 ## Fluidez medida
 
 Sobre el esqueleto de las 325 señas (40 ms por fotograma, muñeca y puntas de los dedos): velocidad máxima mediana 2,1 m/s, p99 5,3 m/s; solo 4 articulaciones superan 6 m/s (CALOR, TEORIA, VERANO) y ninguna llega a 6,4. No hay saltos de posición entre fotogramas. No se ha medido el coste por fotograma en una GPU real (solo en el Chromium sin GPU de las pruebas).
+
+## Coste por fotograma
+
+Medido en Chromium sin GPU (SwiftShader), midiendo cada callback de `requestAnimationFrame` (posado + `life` + envío del render): mediana 2,6–2,8 ms, p95 3,9–4,4 ms, máximo 4,8 ms (un pico de 15 ms en BUENAS_NOCHES) en LEVANTARSE, MESA y BUENAS_NOCHES. Es el coste de JavaScript; el raster en GPU real no se ha medido. Un fotograma a 60 fps dispone de 16,7 ms.

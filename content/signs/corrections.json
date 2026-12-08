@@ -26,6 +26,10 @@
       { "from": 100, "to": 960, "hand": "pas", "shape": "flat", "palmDir": [0, 1, 0.1], "pointDir": [-0.75, 0, 0.6], "noContact": true }
     ]
   },
+  "TIMIDO": {
+    "why": "La mano abierta tapa la boca, con la palma hacia la cara; con el contacto en la mejilla quedaba a la altura de la barbilla.",
+    "patches": [{ "from": 300, "to": 1500, "shape": "open", "y": 0.5, "z": 0.05, "x": -0.04, "noContact": true }]
+  },
   "BLANCO": {
     "why": "La mano plana, con la palma hacia abajo y los dedos bien separados, sobre el pecho; MediaPipe los daba juntos.",
     "patches": [{ "from": 450, "shape": "open", "y": 0.2, "z": -0.1 }]

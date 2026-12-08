@@ -27,7 +27,7 @@ export const SHAPES = {
   /** Mano curvada, como sosteniendo algo pequeño: todos los dedos doblados a medias. */
   curled: { fingers: [0.35, [0.1, 0.75, 0.85], [0, 0.85, 0.95], [-0.1, 0.95, 1.05], [-0.2, 1.05, 1.15]] },
   /** Índice y corazón rectos y juntos (las «piernas»), anular y meñique cerrados, pulgar recogido. */
-  legs: { fingers: [0.7, [0.08, 0, 0], [-0.03, 0, 0], [-0.15, 1.4, 1.5], [-0.25, 1.45, 1.55]] },
+  legs: { fingers: [-0.1, [0.08, 0, 0], [-0.03, 0, 0], [-0.15, 1.4, 1.5], [-0.25, 1.45, 1.55]] },
   /** Dedos juntos y rectos, doblados por los nudillos. */
   bent: { fingers: [0.2, ...bent(1.2, 0.1)] },
 } as const satisfies Record<string, { fingers: readonly unknown[]; touch?: readonly number[] }>;
@@ -48,6 +48,8 @@ export type Patch = {
   /** Posición de la muñeca en el espacio de signado: x hacia fuera de su hombro, z hacia delante. */
   x?: number;
   z?: number;
+  /** Altura de la muñeca (m, sobre el hombro). */
+  y?: number;
   /** Quita el contacto detectado en ese tramo. */
   noContact?: boolean;
 };
@@ -62,6 +64,7 @@ function patchHand(hand: HandSpec, p: Patch, passive: boolean): HandSpec {
   if (p.pointDir) out.pointDir = passive ? mirror(p.pointDir) : p.pointDir;
   if (p.x !== undefined) out.x = p.x;
   if (p.z !== undefined) out.z = p.z;
+  if (p.y !== undefined) out.y = p.y;
   if (p.noContact) delete out.contact;
   return out;
 }

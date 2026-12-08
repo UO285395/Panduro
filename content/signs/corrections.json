@@ -28,7 +28,7 @@
   },
   "BLANCO": {
     "why": "La mano plana, con la palma hacia abajo y los dedos bien separados, sobre el pecho; MediaPipe los daba juntos.",
-    "patches": [{ "from": 450, "shape": "open" }]
+    "patches": [{ "from": 450, "shape": "open", "y": 0.2, "z": -0.1 }]
   },
   "MESA": {
     "why": "Las dos manos, medio cerradas y curvadas, suben a los hombros y bajan: MediaPipe no ve los dedos de una mano así (los tapa el dorso) y los daba rectos y separados.",

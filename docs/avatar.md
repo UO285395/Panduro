@@ -157,6 +157,25 @@ la palma de frente: las palmas hacia arriba de AYUDAR o COMPARAR salían como ga
 de la mano hacia la cámara, del todo a 0,88); un puño se queda como está (COCHE). Afecta a
 unos 90 signos, entre ellos alguno de los que se habían dado por buenos (MÉDICO, LLUVIA).
 
+## Clavículas, mano pasiva y giros sueltos
+
+- **Clavículas.** Hasta ahora el brazo salía rígido del torso. Ahora el hombro sube al alzar la
+  mano por encima de él y se adelanta al estirarla (`clavicleFor`, hasta 0,3 y 0,2 rad), como
+  en una persona. El brazo se resuelve hacia el mismo punto del mundo, así que la mano no se
+  mueve: sobre los 325 signos, la mediana del desplazamiento de las articulaciones de la mano es
+  0 y el p99, 1,3 mm; lo que cambia es el hombro (unos 2 cm) y, algo, el codo.
+- **Mano pasiva.** Colgaba con los cinco dedos casi estirados y paralelos. Ahora los dedos
+  están curvados en cascada (el meñique, el que más), el pulgar suelto y un vaivén mínimo con
+  la respiración (`restingFingers`). Los contactos con una mano en reposo siguen usando la
+  forma de antes.
+- **Giros sueltos.** La palma o los dedos que se dan la vuelta un solo fotograma y vuelven
+  (MediaPipe confunde la cara de la palma de una mano de canto: MARTES, HISTORIA, PERIODISTA)
+  se sustituyen por la media de sus vecinas (`despikeOrientations`); un giro de verdad, que dura
+  dos o más fotogramas, no se toca. La comparación con el vídeo los puntúa algo peor porque
+  mide contra la misma medición errónea.
+- `scripts/audit_signs.py --paths archivo.json` guarda el alineamiento de cada signo con su
+  vídeo, para ver los dos en el mismo instante.
+
 ## Correcciones a mano
 
 Donde MediaPipe mide mal el vídeo —la mano de canto o con los dedos hacia la cámara, que da

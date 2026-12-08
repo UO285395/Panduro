@@ -19,7 +19,7 @@ import {
 import { HAND_OUTLINE_WIDTH } from "./handOutline";
 import { LOOP_HOLD_MS, loopDuration, returnPath, sampleClip, type LoopingClip } from "./interpolate";
 import { BREATH, breathAt, GAZE_MAX, gazeFor, glanceAt, swayAt, type Lean } from "./life";
-import { steadyFingers } from "./steadyFingers";
+import { despikeOrientations, steadyFingers } from "./steadyFingers";
 import { distributeFlex, getFingerAbduction, getFingerFlex, isMeasured, Y_CHEST, Y_MOUTH, Y_PER_FACE } from "./pose";
 
 /**
@@ -54,8 +54,8 @@ function thumbOf(kf: AvatarKeyframe, side: Side): Thumb {
 }
 
 const ARM = {
-  Right: { upper: B.RightUpperArm, lower: B.RightLowerArm, hand: B.RightHand },
-  Left: { upper: B.LeftUpperArm, lower: B.LeftLowerArm, hand: B.LeftHand },
+  Right: { shoulder: B.RightShoulder, upper: B.RightUpperArm, lower: B.RightLowerArm, hand: B.RightHand },
+  Left: { shoulder: B.LeftShoulder, upper: B.LeftUpperArm, lower: B.LeftLowerArm, hand: B.LeftHand },
 } as const;
 
 const FINGERS: Record<Side, [B, B, B][]> = {
@@ -91,6 +91,8 @@ type Fingers = AvatarKeyframe["fingers"];
 
 type ArmRest = {
   shoulder: THREE.Vector3;
+  /** Articulación de la clavícula (donde gira el hombro), si el modelo la tiene. */
+  clavicle: THREE.Vector3 | null;
   upperLen: number;
   lowerLen: number;
   upperRestInv: THREE.Matrix4;
@@ -246,6 +248,7 @@ export function createVrmRig(vrm: VRM): VrmRig {
 
     arms[side] = {
       shoulder: s,
+      clavicle: pos(bones.shoulder),
       upperLen: e.distanceTo(s),
       lowerLen: w.distanceTo(e),
       upperRestInv: basis(r1, perp(forward, r1, down)).invert(),
@@ -624,21 +627,22 @@ function solveArm(
   arm: ArmRest,
   target: THREE.Vector3,
   pole: THREE.Vector3,
+  shoulder: THREE.Vector3 = arm.shoulder,
 ): { upper: THREE.Vector3; lower: THREE.Vector3 } {
   const a = arm.upperLen;
   const b = arm.lowerLen;
-  const toTarget = target.clone().sub(arm.shoulder);
+  const toTarget = target.clone().sub(shoulder);
   const dir = toTarget.clone().normalize();
   const dist = THREE.MathUtils.clamp(toTarget.length(), Math.abs(a - b) + 1e-3, (a + b) * 0.97);
   const cosA = (a * a + dist * dist - b * b) / (2 * a * dist);
   const sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
   const bendDir = perp(pole, dir, X.set(0, -1, 0));
-  const elbow = arm.shoulder.clone()
+  const elbow = shoulder.clone()
     .addScaledVector(dir, a * cosA)
     .addScaledVector(bendDir, a * sinA);
-  const wrist = arm.shoulder.clone().addScaledVector(dir, dist);
+  const wrist = shoulder.clone().addScaledVector(dir, dist);
   return {
-    upper: elbow.clone().sub(arm.shoulder).normalize(),
+    upper: elbow.clone().sub(shoulder).normalize(),
     lower: wrist.sub(elbow).normalize(),
   };
 }
@@ -656,10 +660,35 @@ type ArmGoal = {
   wrist: [number, number, number];
 };
 
+/**
+ * Cuánto se sube y se adelanta el hombro (rad) para llegar a un punto: con la mano por encima
+ * del hombro o estirada hacia delante, la clavícula acompaña, como en una persona; con el brazo
+ * caído, nada. El brazo resuelve hacia el mismo punto del mundo, así que la mano no cambia.
+ */
+const CLAVICLE = { lift: 0.3, protract: 0.2 };
+
+/** Giro de la clavícula (en el espacio del modelo, alrededor de su articulación) y dónde deja el hombro. */
+function clavicleFor(rig: VrmRig, side: Side, target: THREE.Vector3): { q: THREE.Quaternion; shoulder: THREE.Vector3 } | null {
+  const arm = rig.arms[side];
+  if (!arm.clavicle) return null;
+  const L = rig.armLen;
+  const d = target.clone().sub(arm.shoulder);
+  const raised = THREE.MathUtils.smoothstep((d.dot(rig.up) + 0.15 * L) / (0.9 * L), 0, 1);
+  const reach = THREE.MathUtils.smoothstep(d.dot(rig.forward) / (0.7 * L), 0, 1);
+  const lateral = arm.shoulder.clone().sub(arm.clavicle);
+  const to = lateral.clone().normalize()
+    .addScaledVector(rig.up, Math.sin(CLAVICLE.lift * raised))
+    .addScaledVector(rig.forward, Math.sin(CLAVICLE.protract * reach))
+    .normalize();
+  const q = new THREE.Quaternion().setFromUnitVectors(lateral.clone().normalize(), to);
+  return { q, shoulder: arm.clavicle.clone().add(lateral.applyQuaternion(q)) };
+}
+
 function poseArm(rig: VrmRig, side: Side, goal: ArmGoal) {
   const arm = rig.arms[side];
   const sign = side === "Right" ? 1 : -1;
-  const { upper, lower } = solveArm(arm, goal.target, goal.pole);
+  const clav = clavicleFor(rig, side, goal.target);
+  const { upper, lower } = solveArm(arm, goal.target, goal.pole, clav?.shoulder);
 
   const bend = perp(lower, upper, rig.forward);
   const down = rig.up.clone().negate();
@@ -686,7 +715,9 @@ function poseArm(rig: VrmRig, side: Side, goal: ArmGoal) {
   const qh = rotation(arm.handRestInv, basis(handDir, handPalm));
 
   const bones = ARM[side];
-  setNorm(rig.vrm, bones.upper, q1);
+  // El brazo cuelga de la clavícula: su giro, relativo a ella (q1, q2 y qh están en el mundo).
+  setNorm(rig.vrm, bones.shoulder, clav?.q ?? new THREE.Quaternion());
+  setNorm(rig.vrm, bones.upper, clav ? clav.q.clone().invert().multiply(q1) : q1);
   setNorm(rig.vrm, bones.lower, q1.clone().invert().multiply(q2));
   setNorm(rig.vrm, bones.hand, q2.clone().invert().multiply(qh));
 }
@@ -1619,7 +1650,7 @@ export function resolveClip(rig: VrmRig, clip: AvatarClip): LoopingClip {
 }
 
 function resolveClipNow(rig: VrmRig, input: AvatarClip): LoopingClip {
-  const clip = facingCamera(chinsFromBelow(earsFromBehind(bothHandsTouch(unbentTowardCamera(steadyFingers(input))))));
+  const clip = facingCamera(chinsFromBelow(earsFromBehind(bothHandsTouch(unbentTowardCamera(steadyFingers(despikeOrientations(input)))))));
   const resolved: AvatarClip = {
     ...clip,
     keyframes: centeredHands(rig, clip).map((kf) => {
@@ -2724,6 +2755,22 @@ function idleGoal(rig: VrmRig, side: Side, tMs: number): ArmGoal {
 const RELAXED: Fingers = [0.15, 0.15, 0.15, 0.15, 0.15];
 
 /**
+ * La mano que cuelga: los dedos algo curvados y cada uno un poco más que el anterior (el
+ * meñique el que más), el pulgar suelto junto al índice, y un vaivén mínimo con la respiración.
+ * Con los cinco casi estirados y paralelos (RELAXED) parecía la mano de un maniquí.
+ */
+function restingFingers(tMs: number): Fingers {
+  const sway = (k: number) => 0.025 * Math.sin(tMs * 0.0011 + k * 1.7);
+  return [
+    { flex: 0.2 + sway(0), abduction: 0.1 },
+    0.2 + sway(1),
+    0.3 + sway(2),
+    0.4 + sway(3),
+    0.5 + sway(4),
+  ];
+}
+
+/**
  * Signo en curso: brazo derecho según `hand`; el izquierdo según `hand2` o en
  * reposo. El keyframe tiene que venir de un clip pasado por `resolveClip`. `blink`: cuánto
  * tiene los ojos cerrados (ver loopBlink); si no, parpadea cada 4 s.
@@ -2738,7 +2785,7 @@ export function applyVrmKeyframe(rig: VrmRig, kf: AvatarKeyframe, tMs: number, b
     poseFingers(rig, "Left", kf.fingers2 ?? kf.fingers, thumbOf(kf, "Left"));
   } else {
     poseArm(rig, "Left", idleGoal(rig, "Left", tMs));
-    poseFingers(rig, "Left", RELAXED);
+    poseFingers(rig, "Left", restingFingers(tMs));
   }
 }
 
@@ -2748,7 +2795,7 @@ export function applyVrmIdle(rig: VrmRig, tMs: number, head?: Vec3) {
   setExpressions(rig, undefined, blinkAt(tMs));
   for (const side of ["Right", "Left"] as const) {
     poseArm(rig, side, idleGoal(rig, side, tMs));
-    poseFingers(rig, side, RELAXED);
+    poseFingers(rig, side, restingFingers(tMs + (side === "Left" ? 900 : 0)));
   }
 }
 
@@ -2837,6 +2884,7 @@ const POSED: B[] = [
   B.Neck,
   B.Head,
   ...(["Right", "Left"] as const).flatMap((side) => [
+    ARM[side].shoulder,
     ARM[side].upper,
     ARM[side].lower,
     ARM[side].hand,

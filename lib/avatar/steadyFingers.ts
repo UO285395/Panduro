@@ -119,3 +119,48 @@ export function steadyFingers(clip: AvatarClip): AvatarClip {
     })),
   };
 }
+
+type Dir = [number, number, number];
+
+const degBetween = (a: Dir, b: Dir) => {
+  const d = (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / ((Math.hypot(...a) * Math.hypot(...b)) || 1);
+  return (Math.acos(Math.max(-1, Math.min(1, d))) * 180) / Math.PI;
+};
+
+/** Una orientación sola, opuesta a sus dos vecinas, que entre sí casi coinciden (grados). */
+const SPIKE = { neighbors: 55, away: 75 };
+
+/**
+ * La palma o los dedos de una mano que se dan la vuelta un solo fotograma y vuelven: MediaPipe
+ * confunde la cara de la palma cuando la mano está de canto, y en el avatar se veía como un
+ * giro de muñeca de golpe (MARTES, HISTORIA). Esa orientación se sustituye por la media de sus
+ * vecinas. Un cambio que dura dos o más fotogramas (un giro de verdad) no se toca.
+ */
+export function despikeOrientations(clip: AvatarClip): AvatarClip {
+  const kfs = clip.keyframes;
+  if (kfs.length < 3) return clip;
+  const fix = (key: "hand" | "hand2", field: "palmDir" | "pointDir"): (Dir | undefined)[] =>
+    kfs.map((kf, i) => {
+      const cur = kf[key]?.[field] as Dir | undefined;
+      const a = kfs[i - 1]?.[key]?.[field] as Dir | undefined;
+      const b = kfs[i + 1]?.[key]?.[field] as Dir | undefined;
+      if (!cur || !a || !b) return cur;
+      if (degBetween(a, b) > SPIKE.neighbors || degBetween(a, cur) < SPIKE.away || degBetween(cur, b) < SPIKE.away) return cur;
+      const m: Dir = [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+      const len = Math.hypot(...m) || 1;
+      return [round(m[0] / len), round(m[1] / len), round(m[2] / len)];
+    });
+  const dirs = (["hand", "hand2"] as const).flatMap((key) => (["palmDir", "pointDir"] as const).map((f) => [key, f, fix(key, f)] as const));
+  if (dirs.every(([key, f, out]) => out.every((d, i) => d === kfs[i]![key]?.[f]))) return clip;
+  return {
+    ...clip,
+    keyframes: kfs.map((kf, i) => {
+      const next = { ...kf };
+      for (const [key, f, out] of dirs) {
+        const h = next[key];
+        if (h && out[i]) next[key] = { ...h, [f]: out[i] };
+      }
+      return next;
+    }),
+  };
+}

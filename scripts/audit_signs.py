@@ -271,12 +271,16 @@ def dtw(C):
     return path[::-1]
 
 
-def compare(sk, sample, lefty):
+def compare(sk, sample, lefty, paths=None, sid=None):
     V, _ = video_frames(sample, lefty)
     A = avatar_frames(sk)
     sides = ["R"] + (["L"] if sk["handedness"] == "two" else [])
     E = [[{s: errors(a, v, s) for s in sides} for v in V] for a in A]
     path = dtw(np.array([[np.mean([cost(e[s]) for s in sides]) for e in row] for row in E]))
+    if paths is not None:
+        # Para ver el avatar y el vídeo en el mismo instante: (ms del clip, fotograma del vídeo).
+        step = sample["fps"] * STEP_S
+        paths[sid] = [[A[i]["t"], int(round(j * step))] for i, j in path]
     out = {}
     for s in sides:
         vals = {k: [] for k in SCALE}
@@ -335,20 +339,28 @@ def main():
     ap.add_argument("skeletons", type=Path, help="esqueletos-avatar.json de /dev/auditar")
     ap.add_argument("--landmarks", type=Path, default=ROOT / "data/dilse/landmarks.json")
     ap.add_argument("--out", type=Path, default=ROOT / "content/signs/audit.json")
+    ap.add_argument("--paths", type=Path, help="guarda aquí el alineamiento de cada signo (para compararlo a ojo)")
     args = ap.parse_args()
 
     skeletons = json.loads(args.skeletons.read_text())
     videos = json.loads(args.landmarks.read_text())["signs"]
     captured = json.loads((ROOT / "content/signs/captured.json").read_text())["signs"]
     results = {}
+    paths = {} if args.paths else None
     for sid, sk in sorted(skeletons.items()):
         if sid not in videos or not sk.get("frames"):
             continue
         lefty = "zurdo" in captured.get(sid, {}).get("source", "")
-        results[sid] = compare(sk, videos[sid][0], lefty)
+        try:
+            results[sid] = compare(sk, videos[sid][0], lefty, paths, sid)
+        except ValueError:  # un vídeo sin fotogramas o sin la mano en ninguno: no hay con qué comparar
+            print(f"\n{sid}: sin datos del vídeo, se salta")
+            continue
         print(f"\r{len(results)} signos", end="", flush=True)
     print()
 
+    if paths is not None:
+        args.paths.write_text(json.dumps(paths))
     scored, ref = rank(results)
     same = same_video(list(results), args.landmarks.parent / "videos")
     signs = {}
@@ -363,7 +375,8 @@ def main():
     body = ",\n".join(f"    {json.dumps(sid)}: {json.dumps(e, ensure_ascii=False)}" for sid, e in signs.items())
     lines = json.dumps(head, ensure_ascii=False, indent=2)[:-2] + ',\n  "signs": {\n' + body + "\n  }\n}\n"
     args.out.write_text(lines)
-    print(f"{args.out.relative_to(ROOT)}: {len(signs)} signos; los 10 primeros:",
+    shown = args.out.relative_to(ROOT) if args.out.is_relative_to(ROOT) else args.out
+    print(f"{shown}: {len(signs)} signos; los 10 primeros:",
           ", ".join(sid for _, sid, _, _ in scored[:10]))
 
 

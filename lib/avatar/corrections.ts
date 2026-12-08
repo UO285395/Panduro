@@ -24,6 +24,8 @@ export const SHAPES = {
   open: { fingers: [0.05, [0.3, 0, 0], [0.05, 0, 0], [-0.2, 0, 0], [-0.45, 0, 0]] },
   /** Pulgar e índice en anillo; los otros tres, estirados y separados. */
   ring: { fingers: [0.5, [0.1, 0.75, 0.9], [0, 0.05, 0.05], [-0.2, 0.05, 0.05], [-0.42, 0.05, 0.05]], touch: [1, 0, 0, 0] },
+  /** Mano curvada, como sosteniendo algo pequeño: todos los dedos doblados a medias. */
+  curled: { fingers: [0.35, [0.1, 0.75, 0.85], [0, 0.85, 0.95], [-0.1, 0.95, 1.05], [-0.2, 1.05, 1.15]] },
   /** Dedos juntos y rectos, doblados por los nudillos. */
   bent: { fingers: [0.2, ...bent(1.2, 0.1)] },
 } as const satisfies Record<string, { fingers: readonly unknown[]; touch?: readonly number[] }>;

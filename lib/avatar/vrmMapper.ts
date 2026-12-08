@@ -1695,17 +1695,22 @@ export function unbendFingers(fingers: Fingers, palmDir: Vec3 | undefined, yaw =
   // Con los dedos de punta a la cámara pasa lo mismo: se ven acortados y MediaPipe los da
   // doblados (las palmas hacia arriba de AYUDAR o COMPARAR salían como garras).
   const pointing = pointDir ? toCamera(pointDir) : 0;
-  const w = Math.max(
-    THREE.MathUtils.clamp((facing - UNBEND_FROM) / (UNBEND_FULL - UNBEND_FROM), 0, 1),
-    THREE.MathUtils.clamp((pointing - POINTING_FROM) / (POINTING_FULL - POINTING_FROM), 0, 1),
-  );
-  if (w <= 0) return fingers;
-  const keep = (x: number) => {
+  const wFacing = THREE.MathUtils.clamp((facing - UNBEND_FROM) / (UNBEND_FULL - UNBEND_FROM), 0, 1);
+  const wPointing = THREE.MathUtils.clamp((pointing - POINTING_FROM) / (POINTING_FULL - POINTING_FROM), 0, 1);
+  if (wFacing <= 0 && wPointing <= 0) return fingers;
+  const keep = (x: number, w: number) => {
     if (x <= 0) return x;
     const k = UNBEND_KEEP + (1 - UNBEND_KEEP) * THREE.MathUtils.smoothstep(x, UNBEND_OPEN, UNBEND_SHUT);
     return x * (1 - w * (1 - k));
   };
-  return fingers.map((v, i) => (i > 0 && isMeasured(v) ? [v[0], keep(v[1]), keep(v[2])] : v)) as Fingers;
+  return fingers.map((v, i) => {
+    if (i === 0 || !isMeasured(v)) return v;
+    // Un dedo ya cerrado (nudillo y falange suman un puño) no es un dedo acortado: de punta a
+    // la cámara, un puño (MESA, COCHE) se quedaba flojo si se le quitaba un cuarto de la flexión.
+    const loose = 1 - THREE.MathUtils.smoothstep(v[1] + v[2], POINTING_CLOSED.from, POINTING_CLOSED.to);
+    const w = Math.max(wFacing, wPointing * loose);
+    return w > 0 ? [v[0], keep(v[1], w), keep(v[2], w)] : v;
+  }) as Fingers;
 }
 
 /** Desde cuánto de frente a la cámara (|palma · cámara|) se enderezan los dedos, y desde cuánto del todo. */
@@ -1714,6 +1719,8 @@ const UNBEND_FULL = 0.95;
 /** Lo mismo con los dedos apuntando a la cámara (dirección de la mano · cámara). */
 const POINTING_FROM = 0.7;
 const POINTING_FULL = 0.88;
+/** Con los dedos de punta, desde qué flexión total (nudillo + falange, rad) deja de enderezarse un dedo. */
+const POINTING_CLOSED = { from: 1.1, to: 1.8 };
 /** Lo que queda de lo poco doblado, y entre qué flexiones (rad) pasa a quedarse entero. */
 const UNBEND_KEEP = 0.3;
 const UNBEND_OPEN = 0.4;

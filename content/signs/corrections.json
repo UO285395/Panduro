@@ -19,6 +19,10 @@
     "why": "Como SIEMPRE: los anillos de pulgar e índice se perdían a ratos.",
     "patches": [{ "shape": "ring" }]
   },
+  "MESA": {
+    "why": "Las dos manos, medio cerradas y curvadas, suben a los hombros y bajan: MediaPipe no ve los dedos de una mano así (los tapa el dorso) y los daba rectos y separados.",
+    "patches": [{ "from": 650, "to": 1150, "shape": "curled" }]
+  },
   "QUIEN": {
     "why": "La mano doblada por los nudillos con los dedos juntos y rectos: salía con los dedos abiertos.",
     "patches": [{ "from": 200, "to": 1150, "shape": "bent" }]

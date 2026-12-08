@@ -157,6 +157,10 @@ describe("unbendFingers: dedos con la palma de frente a la cámara", () => {
     expect(unbendFingers(hand(0.45, 0.55), [0, 1, 0], 0, [1, 0, 0])).toEqual(hand(0.45, 0.55));
     expect(unbendFingers(hand(0.45, 0.55), [0, 1, 0], 0, [0, 0, -1])).toEqual(hand(0.45, 0.55));
     expect((unbendFingers(hand(1.5, 1.6), [0, 1, 0], 0, [0, 0, 1])[2] as number[])[1]).toBeCloseTo(1.5, 6);
+    // Un puño que apunta a la cámara (nudillo 0,9 + falange 1,05) tampoco se afloja.
+    const fist = unbendFingers(hand(0.9, 1.05), [0, 1, 0], 0, [0, 0, 1]);
+    expect((fist[2] as number[])[1]).toBeCloseTo(0.9, 1);
+    expect((fist[2] as number[])[2]).toBeCloseTo(1.05, 1);
   });
 
   it("con la palma de lado no cambia nada, y el pulgar nunca", () => {

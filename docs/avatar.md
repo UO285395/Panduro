@@ -173,6 +173,10 @@ unos 90 signos, entre ellos alguno de los que se habían dado por buenos (MÉDIC
   se sustituyen por la media de sus vecinas (`despikeOrientations`); un giro de verdad, que dura
   dos o más fotogramas, no se toca. La comparación con el vídeo los puntúa algo peor porque
   mide contra la misma medición errónea.
+- **Puños de punta a la cámara.** La regla de los dedos de punta no endereza un dedo ya cerrado
+  (nudillo + falange de 1,1 a 1,8 rad: se va soltando hasta no tocarlo): en MESA y COCHE, los
+  puños salían flojos. MESA lleva además una corrección a mano (manos curvadas en mitad del
+  signo, `curled`): MediaPipe no ve los dedos de una mano así.
 - `scripts/audit_signs.py --paths archivo.json` guarda el alineamiento de cada signo con su
   vídeo, para ver los dos en el mismo instante.
 

@@ -32,7 +32,7 @@
   },
   "NUM_30": {
     "why": "El pulgar toca la yema del índice y los otros tres dedos quedan estirados y separados (el «OK» del vídeo); MediaPipe daba los dedos medios doblados.",
-    "patches": [{ "from": 650, "to": 1600, "shape": "ring" }]
+    "patches": [{ "from": 650, "to": 1700, "shape": "ring" }]
   },
   "BLANCO": {
     "why": "La mano plana, con la palma hacia abajo y los dedos bien separados, sobre el pecho; MediaPipe los daba juntos.",

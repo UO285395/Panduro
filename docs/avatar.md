@@ -421,3 +421,7 @@ mejillas de GORDO y VIENTO (`puff`, con la forma `CheekPuff` del modelo).
 - Con la palma de frente, la imagen no sirve para saber cuánto doblado está un dedo de verdad:
   las falanges no miden en la imagen lo mismo que en 3D (la primera, un 30-50 % más), y esa
   diferencia es mayor que lo que acorta un dedo doblado 30°.
+
+## Fluidez medida
+
+Sobre el esqueleto de las 325 señas (40 ms por fotograma, muñeca y puntas de los dedos): velocidad máxima mediana 2,1 m/s, p99 5,3 m/s; solo 4 articulaciones superan 6 m/s (CALOR, TEORIA, VERANO) y ninguna llega a 6,4. No hay saltos de posición entre fotogramas. No se ha medido el coste por fotograma en una GPU real (solo en el Chromium sin GPU de las pruebas).

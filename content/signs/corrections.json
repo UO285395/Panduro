@@ -19,6 +19,17 @@
     "why": "Como SIEMPRE: los anillos de pulgar e índice se perdían a ratos.",
     "patches": [{ "shape": "ring" }]
   },
+  "LEVANTARSE": {
+    "why": "La mano izquierda plana, con la palma hacia arriba, y la derecha colgando sobre ella con el índice y el corazón rectos, como dos piernas que se ponen de pie. Con la mano de canto, MediaPipe daba la derecha de lado y los dedos juntos en un manojo.",
+    "patches": [
+      { "from": 200, "to": 960, "hand": "dom", "shape": "legs", "palmDir": [-0.3, 0.1, -1], "pointDir": [0.1, -1, 0.1], "noContact": true },
+      { "from": 100, "to": 960, "hand": "pas", "shape": "flat", "palmDir": [0, 1, 0.1], "pointDir": [-0.75, 0, 0.6], "noContact": true }
+    ]
+  },
+  "BLANCO": {
+    "why": "La mano plana, con la palma hacia abajo y los dedos bien separados, sobre el pecho; MediaPipe los daba juntos.",
+    "patches": [{ "from": 450, "shape": "open" }]
+  },
   "MESA": {
     "why": "Las dos manos, medio cerradas y curvadas, suben a los hombros y bajan: MediaPipe no ve los dedos de una mano así (los tapa el dorso) y los daba rectos y separados.",
     "patches": [{ "from": 650, "to": 1150, "shape": "curled" }]

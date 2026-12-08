@@ -27,10 +27,10 @@ export const SHAPES = {
   /** Mano curvada, como sosteniendo algo pequeño: todos los dedos doblados a medias. */
   curled: { fingers: [0.35, [0.1, 0.75, 0.85], [0, 0.85, 0.95], [-0.1, 0.95, 1.05], [-0.2, 1.05, 1.15]] },
   /** Índice y corazón rectos y juntos (las «piernas»), anular y meñique cerrados, pulgar recogido. */
-  legs: { fingers: [-0.1, [0.08, 0, 0], [-0.03, 0, 0], [-0.15, 1.4, 1.5], [-0.25, 1.45, 1.55]] },
+  legs: { fingers: [-0.1, [0.08, 0, 0], [-0.03, 0, 0], [-0.1, 1.55, 1.9], [-0.15, 1.6, 1.95]], tip: [0.35, 0.05, 0.8] },
   /** Dedos juntos y rectos, doblados por los nudillos. */
   bent: { fingers: [0.2, ...bent(1.2, 0.1)] },
-} as const satisfies Record<string, { fingers: readonly unknown[]; touch?: readonly number[] }>;
+} as const satisfies Record<string, { fingers: readonly unknown[]; touch?: readonly number[]; tip?: readonly number[] }>;
 
 export type Patch = {
   /** Tramo del signo (ms); sin ellos, entero. */
@@ -78,18 +78,19 @@ export function applyCorrections(clip: AvatarClip, patches: Patch[]): AvatarClip
       for (const p of patches) {
         if (kf.t < (p.from ?? 0) || kf.t > (p.to ?? Infinity)) continue;
         const which = p.hand ?? "both";
+        const tip = p.shape && "tip" in SHAPES[p.shape] ? ([...(SHAPES[p.shape] as { tip: readonly number[] }).tip] as Vec3) : undefined;
         const shape = p.shape && SHAPES[p.shape];
         const touch = shape && "touch" in shape ? ([...shape.touch] as Touch) : undefined;
         if (which !== "pas") {
           out = { ...out, hand: patchHand(out.hand, p, false) };
           if (shape) {
-            out = { ...out, fingers: structuredClone(shape.fingers) as Fingers, thumbTouch: touch, thumbTip: undefined };
+            out = { ...out, fingers: structuredClone(shape.fingers) as Fingers, thumbTouch: touch, thumbTip: tip };
           }
         }
         if (which !== "dom" && out.hand2) {
           out = { ...out, hand2: patchHand(out.hand2, p, true) };
           if (shape) {
-            out = { ...out, fingers2: structuredClone(shape.fingers) as Fingers, thumbTouch2: touch, thumbTip2: undefined };
+            out = { ...out, fingers2: structuredClone(shape.fingers) as Fingers, thumbTouch2: touch, thumbTip2: tip };
           }
         }
       }
